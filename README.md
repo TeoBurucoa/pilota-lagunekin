@@ -32,6 +32,7 @@ fictifs. Les modifications ne sont alors pas partagées.
    - `supabase/add-payments.sql`
    - `supabase/add-history.sql`
    - `supabase/add-event-guests.sql`
+   - `supabase/add-group-admins.sql`
 3. Copier `.env.example` vers `.env`.
 4. Dans les réglages API du projet Supabase, copier l'URL et la clé anonyme
    dans `.env`.
@@ -66,7 +67,8 @@ Si l'ancienne version est déjà installée, exécuter d'abord
 `supabase/admin-login.sql`, `supabase/add-football-and-on-demand.sql` et
 `supabase/add-group-events.sql`, puis `supabase/add-payments.sql`. Les anciennes
 données sont conservées dans un premier groupe. Exécuter enfin
-`supabase/add-history.sql`, puis `supabase/add-event-guests.sql`. La dernière requête de `multi-groups.sql` affiche
+`supabase/add-history.sql`, puis `supabase/add-event-guests.sql`, puis
+`supabase/add-group-admins.sql`. La dernière requête de `multi-groups.sql` affiche
 le chemin privé du premier groupe.
 
 ## Mise en ligne
@@ -85,3 +87,18 @@ la forme `/?admin=...`. Ajoutez ce chemin à l'adresse du site et conservez le
 lien obtenu : il ouvre la liste de tous les groupes et permet d'accéder à
 chacun d'eux. Ce lien donne accès à toute l'application et doit être conservé
 comme un mot de passe administrateur.
+
+Les identifiants de ce compte (le « super-administrateur ») se définissent à la
+fin de `supabase/admin-login.sql`.
+
+Depuis cet espace, le super-administrateur peut aussi nommer un
+« administrateur de groupe » pour chaque groupe : un identifiant et un mot de
+passe (bouton « Nommer un administrateur »). Ce compte se connecte sur la même
+page d'administration mais ne voit et ne gère que son groupe : réglages,
+planning, joueurs, événements, paiements et suppression de parties passées. Il
+ne peut ni supprimer le groupe ni voir les autres groupes.
+
+Dans la page d'un groupe, un administrateur peut annuler un créneau régulier à
+venir (par exemple si le fronton est indisponible) : le créneau disparaît du
+planning et les recalculs ne le remettent pas. Il peut le rétablir depuis la
+liste « Créneaux annulés » affichée sous le planning.

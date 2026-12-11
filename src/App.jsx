@@ -427,7 +427,7 @@ function GroupPage({ groupId, groupToken }) {
       supabase
         .from('sessions')
         .select(
-          'id, played_on, manual, starts_at, price_cents, paid_by, team_one_score, team_two_score, session_players(player_id, locked, share_paid, team), session_availability(player_id), session_guests(id, name, share_paid, team)',
+          'id, played_on, manual, cancelled, starts_at, price_cents, paid_by, team_one_score, team_two_score, session_players(player_id, locked, share_paid, team), session_availability(player_id), session_guests(id, name, share_paid, team)',
         )
         .eq('group_id', groupId)
         .order('played_on'),
@@ -1069,6 +1069,7 @@ function GroupPage({ groupId, groupToken }) {
     const regularCount = sessions.filter(
       (session) =>
         !session.manual &&
+        !session.cancelled &&
         session.played_on.slice(0, 7) === paymentMonth.slice(0, 7),
     ).length
     const savedCost = monthCosts.find((cost) => cost.month === paymentMonth)
@@ -1360,6 +1361,37 @@ function GroupPage({ groupId, groupToken }) {
     else await loadData()
   }
 
+  async function cancelRecurringSession(session) {
+    if (session.manual) return
+    const confirmed = window.confirm(
+      `Annuler le créneau du ${formatDate(session.played_on)} ? Il disparaîtra du planning et ne sera pas remis lors des prochains recalculs.`,
+    )
+    if (!confirmed) return
+    setError('')
+
+    if (!isConfigured) {
+      setSessions((current) => current.filter((item) => item.id !== session.id))
+      return
+    }
+
+    const { error: cancelError } = await supabase.rpc(
+      'cancel_recurring_session',
+      { p_session_id: session.id },
+    )
+    if (cancelError) setError(cancelError.message)
+    else await loadData()
+  }
+
+  async function restoreCancelledSession(session) {
+    setError('')
+    const { error: restoreError } = await supabase.rpc(
+      'restore_cancelled_session',
+      { p_session_id: session.id },
+    )
+    if (restoreError) setError(restoreError.message)
+    else await loadData()
+  }
+
   function updateDemoSession(sessionId, update) {
     setSessions((current) =>
       current.map((session) =>
@@ -1574,16 +1606,20 @@ function GroupPage({ groupId, groupToken }) {
         session.starts_at || group?.meeting_time || '18:00:00'
       }`,
     ) < new Date()
-  const pastSessions = sessions
+  const visibleSessions = sessions.filter((session) => !session.cancelled)
+  const pastSessions = visibleSessions
     .filter(isSessionPast)
     .sort((left, right) => right.played_on.localeCompare(left.played_on))
-  const futureSessions = sessions
+  const futureSessions = visibleSessions
     .filter((session) => !isSessionPast(session))
     .sort((left, right) => left.played_on.localeCompare(right.played_on))
   const upcomingSessions = [
     ...futureSessions.filter((session) => !session.manual).slice(0, 12),
     ...futureSessions.filter((session) => session.manual),
   ].sort((left, right) => left.played_on.localeCompare(right.played_on))
+  const cancelledUpcoming = sessions
+    .filter((session) => session.cancelled && !isSessionPast(session))
+    .sort((left, right) => left.played_on.localeCompare(right.played_on))
   const nextSession = upcomingSessions[0]
   const featuredSessionId = upcomingSessions.find((session) => !session.manual)?.id
   const formatClock = (value) =>
@@ -1605,7 +1641,7 @@ function GroupPage({ groupId, groupToken }) {
     paymentsEnabled &&
     (paymentMode === 'per_session' ||
       (paymentMode === 'monthly' && session.manual))
-  const regularSessionsThisMonth = sessions.filter(
+  const regularSessionsThisMonth = visibleSessions.filter(
     (session) =>
       !session.manual &&
       session.played_on.slice(0, 7) === paymentMonth.slice(0, 7),
@@ -1631,7 +1667,7 @@ function GroupPage({ groupId, groupToken }) {
     (group?.session_price_cents || 0) * effectiveMonthSessionCount
   const monthlyReport = buildMonthlyBalances({
     month: paymentMonth,
-    sessions,
+    sessions: visibleSessions,
     players,
     payments: monthlyPayments,
     costCents: effectiveMonthCost,
@@ -1647,7 +1683,7 @@ function GroupPage({ groupId, groupToken }) {
   const selectedMonthlyPayments = monthlyPayments.filter(
     (payment) => payment.month === paymentMonth,
   )
-  const unpaidSessionShares = sessions
+  const unpaidSessionShares = visibleSessions
     .filter(
       (session) =>
         session.played_on.slice(0, 7) === paymentMonth.slice(0, 7) &&
@@ -2014,13 +2050,25 @@ function GroupPage({ groupId, groupToken }) {
                   }`}
                   key={session.id}
                 >
-                  {session.manual && (
+                  {(session.manual || isAdmin) && (
                     <button
                       type="button"
                       className="remove-manual-session"
-                      onClick={() => removeManualSession(session)}
-                      title="Retirer ce créneau"
-                      aria-label={`Retirer le créneau du ${formatDate(session.played_on)}`}
+                      onClick={() =>
+                        session.manual
+                          ? removeManualSession(session)
+                          : cancelRecurringSession(session)
+                      }
+                      title={
+                        session.manual
+                          ? 'Retirer ce créneau'
+                          : 'Annuler ce créneau (météo, indisponibilité du lieu…)'
+                      }
+                      aria-label={
+                        session.manual
+                          ? `Retirer le créneau du ${formatDate(session.played_on)}`
+                          : `Annuler le créneau du ${formatDate(session.played_on)}`
+                      }
                     >
                       <Trash2 size={15} />
                     </button>
@@ -2369,6 +2417,29 @@ function GroupPage({ groupId, groupToken }) {
               )
             })}
           </div>
+            )}
+
+            {isAdmin && cancelledUpcoming.length > 0 && (
+              <div className="cancelled-slots">
+                <div className="cancelled-slots-title">
+                  <X size={15} /> Créneaux annulés
+                </div>
+                <p>
+                  Ces créneaux réguliers ont été annulés : les recalculs ne les
+                  remettront pas au planning.
+                </p>
+                {cancelledUpcoming.map((session) => (
+                  <div className="cancelled-slot-row" key={session.id}>
+                    <span>{formatDate(session.played_on)}</span>
+                    <button
+                      type="button"
+                      onClick={() => restoreCancelledSession(session)}
+                    >
+                      <RotateCw size={13} /> Rétablir
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </>
         )}

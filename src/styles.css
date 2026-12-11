@@ -3138,3 +3138,195 @@ footer {
     min-height: 44px;
   }
 }
+
+/* Administrateurs de groupe (espace super-administrateur) */
+.admin-scope-note {
+  margin: -18px 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.admin-card-actions.single {
+  grid-template-columns: 1fr;
+}
+
+.group-admins {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed #dfe1d8;
+}
+
+.group-admins-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.group-admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #edf1e9;
+  border-radius: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.group-admin-row button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: #a84237;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.group-admin-row button:hover:not(:disabled) {
+  background: #f7e4df;
+}
+
+.group-admin-row button:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
+.group-admin-form {
+  display: grid;
+  gap: 7px;
+}
+
+.group-admin-form input {
+  width: 100%;
+  padding: 9px 10px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #cbd0c7;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.group-admin-form input:focus {
+  border-color: var(--green);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(23, 61, 47, 0.1);
+}
+
+.group-admin-form-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+}
+
+.group-admin-form-actions button {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.group-admin-form-actions button[type='submit'] {
+  color: white;
+  background: var(--green);
+}
+
+.group-admin-form-actions button[type='submit']:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.group-admin-form-actions button[type='button'] {
+  color: var(--muted);
+  background: #edf1e9;
+}
+
+.group-admin-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px;
+  color: var(--green);
+  background: transparent;
+  border: 1px dashed #b9c2b4;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.group-admin-add:hover {
+  background: var(--green-light);
+}
+
+/* Créneaux réguliers annulés */
+.cancelled-slots {
+  display: grid;
+  gap: 9px;
+  margin-top: 26px;
+  padding: 16px 18px;
+  background: #fffdf8;
+  border: 1px solid #dfe1d8;
+  border-radius: 12px;
+}
+
+.cancelled-slots-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a84237;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cancelled-slots p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cancelled-slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  background: #f7e4df;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cancelled-slot-row button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  color: white;
+  background: var(--green);
+  border: 0;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .cancelled-slot-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
